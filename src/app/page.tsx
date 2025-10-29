@@ -70,6 +70,7 @@ export default function Home() {
           setTargetKey(getRandomKey());
           setFeedback("correct");
         } else {
+          setScore((prevScore) => prevScore - 1);
           setFeedback("incorrect");
         }
         setTimeout(() => {
