@@ -15,6 +15,7 @@ import { cn } from "@/lib/utils";
 type GameState = "idle" | "playing" | "gameOver";
 
 const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+const KEYBOARD_LAYOUT = ["QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM"];
 const GAME_DURATION = 30;
 
 export default function Home() {
@@ -22,6 +23,7 @@ export default function Home() {
   const [timeLeft, setTimeLeft] = useState(GAME_DURATION);
   const [targetKey, setTargetKey] = useState("");
   const [gameState, setGameState] = useState<GameState>("idle");
+  const [lastPressedKey, setLastPressedKey] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<"correct" | "incorrect" | null>(
     null
   );
@@ -36,6 +38,7 @@ export default function Home() {
     setTargetKey(getRandomKey());
     setGameState("playing");
     setFeedback(null);
+    setLastPressedKey(null);
   }, [getRandomKey]);
 
   useEffect(() => {
@@ -59,6 +62,7 @@ export default function Home() {
       if (gameState !== "playing") return;
 
       const keyPressed = event.key.toUpperCase();
+      setLastPressedKey(keyPressed);
 
       if (ALPHABET.includes(keyPressed)) {
         if (keyPressed === targetKey) {
@@ -68,7 +72,10 @@ export default function Home() {
         } else {
           setFeedback("incorrect");
         }
-        setTimeout(() => setFeedback(null), 200);
+        setTimeout(() => {
+          setFeedback(null);
+          setLastPressedKey(null);
+        }, 200);
       }
     },
     [gameState, targetKey, getRandomKey]
@@ -81,16 +88,9 @@ export default function Home() {
     };
   }, [handleKeyPress]);
 
-  const keyFeedbackClass =
-    feedback === "correct"
-      ? "scale-110"
-      : feedback === "incorrect"
-      ? "animate-shake border-destructive"
-      : "";
-
   return (
     <main className="flex min-h-screen w-full flex-col items-center justify-center bg-background p-4 font-body">
-      <Card className="w-full max-w-lg text-center shadow-2xl">
+      <Card className="w-full max-w-2xl text-center shadow-2xl">
         <CardHeader>
           <CardTitle className="text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
             Keystroke Scorer
@@ -106,22 +106,43 @@ export default function Home() {
             <div className="flex w-full flex-col items-center">
               <div className="mb-8 flex w-full justify-between text-xl sm:text-2xl">
                 <div className="font-semibold text-foreground">
-                  Score:{" "}
-                  <span className="font-bold text-accent">{score}</span>
+                  Score: <span className="font-bold text-accent">{score}</span>
                 </div>
                 <div className="font-semibold text-foreground">
                   Time: <span className="font-bold">{timeLeft}s</span>
                 </div>
               </div>
-              <p className="mb-4 text-muted-foreground">Press the glowing key</p>
-              <div
-                className={cn(
-                  "flex h-32 w-32 items-center justify-center rounded-2xl border-2 border-transparent bg-card shadow-lg transition-transform duration-150 sm:h-40 sm:w-40",
-                  "font-headline text-7xl font-extrabold text-primary animate-pulse shadow-glow-accent sm:text-8xl",
-                  keyFeedbackClass
-                )}
-              >
-                {targetKey}
+              <div className="flex flex-col items-center gap-2">
+                {KEYBOARD_LAYOUT.map((row, rowIndex) => (
+                  <div key={rowIndex} className="flex gap-2">
+                    {row.split("").map((key) => {
+                      const isTarget = key === targetKey;
+                      const isLastPressed = key === lastPressedKey;
+
+                      const keyFeedbackClass =
+                        isLastPressed && feedback === "correct"
+                          ? "scale-110 bg-green-500/50 border-green-500"
+                          : isLastPressed && feedback === "incorrect"
+                          ? "animate-shake border-destructive"
+                          : "";
+
+                      return (
+                        <div
+                          key={key}
+                          className={cn(
+                            "flex h-12 w-12 items-center justify-center rounded-lg border-2 bg-card font-mono text-xl font-bold shadow-sm transition-all sm:h-14 sm:w-14 sm:text-2xl",
+                            isTarget
+                              ? "border-accent text-accent shadow-glow-accent animate-pulse"
+                              : "border-border text-foreground",
+                            keyFeedbackClass
+                          )}
+                        >
+                          {key}
+                        </div>
+                      );
+                    })}
+                  </div>
+                ))}
               </div>
             </div>
           ) : (
@@ -135,8 +156,14 @@ export default function Home() {
                   <p className="text-6xl font-bold text-accent">{score}</p>
                 </div>
               )}
-              <Button onClick={startGame} size="lg" className="w-full max-w-xs">
-                {gameState === "gameOver" ? <RotateCw className="mr-2" /> : null}
+              <Button
+                onClick={startGame}
+                size="lg"
+                className="w-full max-w-xs"
+              >
+                {gameState === "gameOver" ? (
+                  <RotateCw className="mr-2" />
+                ) : null}
                 {gameState === "gameOver" ? "Play Again" : "Start Game"}
               </Button>
             </div>
@@ -144,7 +171,7 @@ export default function Home() {
         </CardContent>
       </Card>
       <footer className="mt-8 text-center text-sm text-muted-foreground">
-        <p>Press the letter keys (A-Z) to play.</p>
+        <p>Use your keyboard to play. Press the letter keys (A-Z) to score.</p>
       </footer>
     </main>
   );
